@@ -1,0 +1,17 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-image",
+      "description": "AI Voice Agent Visualization",
+      "imageUrl": "https://picsum.photos/seed/voiceflow-hero/1200/800",
+      "imageHint": "artificial intelligence voice"
+    },
+    {
+      "id": "dashboard-preview",
+      "description": "VoiceFlow AI Dashboard Preview",
+      "imageUrl": "https://picsum.photos/seed/voiceflow-dash/1000/600",
+      "imageHint": "analytics dashboard"
+    }
+  ]
+}

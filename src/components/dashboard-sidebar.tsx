@@ -1,0 +1,93 @@
+
+"use client"
+
+import * as React from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { 
+  LayoutDashboard, 
+  UserRound, 
+  Megaphone, 
+  PhoneCall, 
+  BarChart3, 
+  Database, 
+  MessageSquareCode, 
+  Settings, 
+  LogOut,
+  Mic2
+} from "lucide-react"
+
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  useSidebar,
+} from "@/components/ui/sidebar"
+import { cn } from "@/lib/utils"
+
+const navigation = [
+  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Agents", href: "/agents", icon: UserRound },
+  { name: "Campaigns", href: "/campaigns", icon: Megaphone },
+  { name: "Calls History", href: "/calls", icon: PhoneCall },
+  { name: "Analytics", href: "/analytics", icon: BarChart3 },
+  { name: "CRM Integrations", href: "/crm", icon: Database },
+  { name: "Automation", href: "/automation", icon: MessageSquareCode },
+  { name: "Settings", href: "/settings", icon: Settings },
+]
+
+export function DashboardSidebar() {
+  const pathname = usePathname()
+  const { state } = useSidebar()
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="h-16 flex items-center px-6">
+        <Link href="/dashboard" className="flex items-center gap-2">
+          <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
+            <Mic2 className="size-6" />
+          </div>
+          {state !== "collapsed" && (
+            <span className="font-headline font-bold text-xl tracking-tight">VoiceFlow AI</span>
+          )}
+        </Link>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarMenu className="px-3 gap-1">
+          {navigation.map((item) => {
+            const isActive = pathname === item.href
+            return (
+              <SidebarMenuItem key={item.name}>
+                <SidebarMenuButton asChild isActive={isActive} tooltip={item.name}>
+                  <Link href={item.href} className={cn(
+                    "flex items-center gap-3 px-3 py-2 rounded-md transition-all",
+                    isActive ? "bg-primary/10 text-primary" : "hover:bg-accent hover:text-accent-foreground"
+                  )}>
+                    <item.icon className={cn("size-5", isActive ? "text-primary" : "text-muted-foreground")} />
+                    <span>{item.name}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )
+          })}
+        </SidebarMenu>
+      </SidebarContent>
+      <SidebarFooter className="p-4 border-t border-sidebar-border">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton className="w-full justify-start gap-3 text-destructive hover:text-destructive hover:bg-destructive/10">
+              <LogOut className="size-5" />
+              <span>Sign Out</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
+  )
+}

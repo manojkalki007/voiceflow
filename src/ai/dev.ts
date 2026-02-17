@@ -1,1 +1,6 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/analyze-call-transcript.ts';
+import '@/ai/flows/qualify-lead-from-call.ts';
+import '@/ai/flows/generate-agent-config.ts';
