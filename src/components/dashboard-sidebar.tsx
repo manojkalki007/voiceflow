@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -10,12 +11,12 @@ import {
   PhoneCall, 
   BarChart3, 
   Database, 
-  MessageSquareCode, 
   Settings, 
   LogOut,
   Mic2,
   Wallet,
-  Users
+  Users,
+  Phone
 } from "lucide-react"
 
 import {
@@ -37,6 +38,7 @@ const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Agents", href: "/agents", icon: UserRound },
   { name: "Campaigns", href: "/campaigns", icon: Megaphone },
+  { name: "Telephony", href: "/telephony", icon: Phone },
   { name: "Lead CRM", href: "/crm", icon: Users },
   { name: "Call Records", href: "/calls", icon: PhoneCall },
   { name: "Billing", href: "/billing", icon: Wallet },

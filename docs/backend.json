@@ -110,33 +110,37 @@
         "status": { "type": "string", "enum": ["Active", "Inactive"] }
       }
     },
-    "VoiceProfile": {
-      "title": "Voice Profile",
-      "description": "Custom cloned or provider voice.",
+    "TelephonyProvider": {
+      "title": "Telephony Provider",
+      "description": "Configuration for a telephony connection.",
       "type": "object",
       "properties": {
-        "name": { "type": "string" },
-        "provider": { "type": "string" },
-        "externalVoiceId": { "type": "string" },
         "orgId": { "type": "string" },
-        "sampleUrl": { "type": "string" },
-        "status": { "type": "string", "enum": ["processing", "active", "failed"] }
+        "providerName": { "type": "string", "enum": ["twilio", "exotel"] },
+        "accountSid": { "type": "string" },
+        "apiKey": { "type": "string" },
+        "apiSecret": { "type": "string" },
+        "subdomain": { "type": "string" },
+        "status": { "type": "string", "enum": ["connected", "error", "disconnected"] },
+        "isDefault": { "type": "boolean" },
+        "connectedAt": { "type": "string", "format": "date-time" }
       }
     },
-    "Lead": {
-      "title": "Lead",
-      "description": "Extracted structured lead data from calls.",
+    "PhoneNumber": {
+      "title": "Phone Number",
+      "description": "A registered phone number within the platform.",
       "type": "object",
       "properties": {
         "orgId": { "type": "string" },
-        "contactId": { "type": "string" },
-        "name": { "type": "string" },
-        "phone": { "type": "string" },
-        "email": { "type": "string" },
-        "budget": { "type": "string" },
-        "timeline": { "type": "string" },
-        "preferences": { "type": "string" },
-        "status": { "type": "string", "enum": ["new", "qualified", "unqualified"] }
+        "provider": { "type": "string", "enum": ["twilio", "exotel"] },
+        "number": { "type": "string" },
+        "friendlyName": { "type": "string" },
+        "capabilities": { "type": "array", "items": { "type": "string" } },
+        "assignedAgentId": { "type": "string" },
+        "assignedCampaignId": { "type": "string" },
+        "inboundRouting": { "type": "string", "enum": ["agent", "campaign", "direct"] },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" }
       }
     }
   },
@@ -168,13 +172,13 @@
       "schema": "AiAgent",
       "description": "Agent definitions."
     },
-    "/organizations/{orgId}/voices/{voiceId}": {
-      "schema": "VoiceProfile",
-      "description": "Custom voices."
+    "/organizations/{orgId}/telephony_providers/{providerId}": {
+      "schema": "TelephonyProvider",
+      "description": "Connected telephony accounts."
     },
-    "/organizations/{orgId}/leads/{leadId}": {
-      "schema": "Lead",
-      "description": "Captured lead information."
+    "/organizations/{orgId}/phone_numbers/{numberId}": {
+      "schema": "PhoneNumber",
+      "description": "Registered phone numbers."
     }
   }
 }
