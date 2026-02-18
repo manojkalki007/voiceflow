@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "Organization": {
@@ -69,37 +68,15 @@
         "campaignId": { "type": "string" },
         "agentId": { "type": "string" },
         "contactId": { "type": "string" },
+        "direction": { "type": "string", "enum": ["inbound", "outbound"] },
         "duration": { "type": "number" },
-        "status": { "type": "string", "enum": ["completed", "failed", "busy", "no-answer"] },
+        "status": { "type": "string", "enum": ["completed", "failed", "busy", "no-answer", "ringing", "in-progress"] },
         "outcome": { "type": "string" },
         "transcript": { "type": "string" },
         "recordingUrl": { "type": "string" },
         "sentiment": { "type": "string" },
+        "interestScore": { "type": "number" },
         "timestamp": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Subscription": {
-      "title": "Subscription",
-      "description": "The active pricing plan for an organization.",
-      "type": "object",
-      "properties": {
-        "orgId": { "type": "string" },
-        "planId": { "type": "string" },
-        "billingCycle": { "type": "string", "enum": ["monthly", "yearly"] },
-        "status": { "type": "string", "enum": ["active", "cancelled", "past_due"] },
-        "nextBillingDate": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Invoice": {
-      "title": "Invoice",
-      "description": "A billing record.",
-      "type": "object",
-      "properties": {
-        "invoiceNumber": { "type": "string" },
-        "orgId": { "type": "string" },
-        "amount": { "type": "number" },
-        "status": { "type": "string", "enum": ["draft", "pending", "paid", "overdue"] },
-        "dueDate": { "type": "string", "format": "date-time" }
       }
     },
     "AiAgent": {
@@ -111,7 +88,51 @@
         "role": { "type": "string" },
         "orgId": { "type": "string" },
         "personality": { "type": "string" },
-        "voiceId": { "type": "string" }
+        "voiceId": { "type": "string" },
+        "templateId": { "type": "string" },
+        "knowledgeBase": { "type": "string" },
+        "learningData": { "type": "object" }
+      }
+    },
+    "VoiceProfile": {
+      "title": "Voice Profile",
+      "description": "Custom cloned or provider voice.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "provider": { "type": "string" },
+        "externalVoiceId": { "type": "string" },
+        "orgId": { "type": "string" },
+        "sampleUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["processing", "active", "failed"] }
+      }
+    },
+    "AgentTemplate": {
+      "title": "Agent Template",
+      "description": "Pre-configured agent archetypes.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "defaultRole": { "type": "string" },
+        "defaultPersonality": { "type": "string" },
+        "defaultKnowledge": { "type": "string" }
+      }
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Extracted structured lead data from calls.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string" },
+        "contactId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "budget": { "type": "string" },
+        "timeline": { "type": "string" },
+        "preferences": { "type": "string" },
+        "status": { "type": "string", "enum": ["new", "qualified", "unqualified"] }
       }
     }
   },
@@ -143,9 +164,13 @@
       "schema": "AiAgent",
       "description": "Agent definitions."
     },
-    "/organizations/{orgId}/invoices/{invoiceId}": {
-      "schema": "Invoice",
-      "description": "Billing records."
+    "/organizations/{orgId}/voices/{voiceId}": {
+      "schema": "VoiceProfile",
+      "description": "Custom voices."
+    },
+    "/organizations/{orgId}/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Captured lead information."
     }
   }
 }

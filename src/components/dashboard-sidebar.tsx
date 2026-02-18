@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -15,7 +14,8 @@ import {
   Settings, 
   LogOut,
   Mic2,
-  Wallet
+  Wallet,
+  Users
 } from "lucide-react"
 
 import {
@@ -37,10 +37,11 @@ const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Agents", href: "/agents", icon: UserRound },
   { name: "Campaigns", href: "/campaigns", icon: Megaphone },
-  { name: "Calls History", href: "/calls", icon: PhoneCall },
-  { name: "Billing & Credits", href: "/billing", icon: Wallet },
+  { name: "Lead CRM", href: "/crm", icon: Users },
+  { name: "Call Records", href: "/calls", icon: PhoneCall },
+  { name: "Billing", href: "/billing", icon: Wallet },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
-  { name: "CRM Integrations", href: "/crm", icon: Database },
+  { name: "Integrations", href: "/settings", icon: Database },
   { name: "Settings", href: "/settings", icon: Settings },
 ]
 
@@ -63,7 +64,7 @@ export function DashboardSidebar() {
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-16 flex items-center px-6">
         <Link href="/dashboard" className="flex items-center gap-2">
-          <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
+          <div className="bg-primary text-primary-foreground p-1.5 rounded-lg shadow-lg">
             <Mic2 className="size-6" />
           </div>
           {state !== "collapsed" && (
@@ -79,10 +80,10 @@ export function DashboardSidebar() {
               <SidebarMenuItem key={item.name}>
                 <SidebarMenuButton asChild isActive={isActive} tooltip={item.name}>
                   <Link href={item.href} className={cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-md transition-all",
-                    isActive ? "bg-primary/10 text-primary" : "hover:bg-accent hover:text-accent-foreground"
+                    "flex items-center gap-3 px-3 py-2 rounded-md transition-all group",
+                    isActive ? "bg-primary text-primary-foreground shadow-md" : "hover:bg-accent hover:text-accent-foreground"
                   )}>
-                    <item.icon className={cn("size-5", isActive ? "text-primary" : "text-muted-foreground")} />
+                    <item.icon className={cn("size-5", isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-primary")} />
                     <span>{item.name}</span>
                   </Link>
                 </SidebarMenuButton>
