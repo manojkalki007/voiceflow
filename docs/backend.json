@@ -1,0 +1,129 @@
+
+{
+  "entities": {
+    "Organization": {
+      "title": "Organization",
+      "description": "Represents a business entity using the platform.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "billingEmail": { "type": "string", "format": "email" },
+        "address": { "type": "string" },
+        "taxId": { "type": "string" },
+        "currency": { "type": "string", "enum": ["USD", "INR"] },
+        "status": { "type": "string", "enum": ["active", "restricted", "suspended"] },
+        "creditBalance": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "billingEmail", "status"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "The active pricing plan for an organization.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string" },
+        "planId": { "type": "string" },
+        "billingCycle": { "type": "string", "enum": ["monthly", "yearly"] },
+        "startDate": { "type": "string", "format": "date-time" },
+        "nextBillingDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "cancelled", "past_due"] }
+      }
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "A billing record for services rendered.",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": { "type": "string" },
+        "orgId": { "type": "string" },
+        "amount": { "type": "number" },
+        "tax": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "pending", "paid", "overdue", "void"] },
+        "issueDate": { "type": "string", "format": "date-time" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "paymentLink": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "description": { "type": "string" },
+              "quantity": { "type": "number" },
+              "unitPrice": { "type": "number" },
+              "total": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "UsageLog": {
+      "title": "Usage Log",
+      "description": "Records individual resource usage events.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string" },
+        "type": { "type": "string", "enum": ["voice_min", "stt", "tts", "llm_token", "whatsapp", "email", "crm_sync"] },
+        "quantity": { "type": "number" },
+        "creditCost": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "metadata": { "type": "object" }
+      }
+    },
+    "CreditTransaction": {
+      "title": "Credit Transaction",
+      "description": "Tracks balance changes (purchases, usage deduction, refunds).",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["topup", "deduction", "bonus", "refund"] },
+        "description": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    },
+    "AiAgent": {
+      "title": "AI Agent",
+      "description": "Configuration for a deployed voice/chat agent.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "personality": { "type": "string" },
+        "goals": { "type": "array", "items": { "type": "string" } },
+        "voiceId": { "type": "string" },
+        "orgId": { "type": "string" }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["google.com", "password"]
+  },
+  "firestore": {
+    "/organizations/{orgId}": {
+      "schema": "Organization",
+      "description": "Base data for a company account."
+    },
+    "/organizations/{orgId}/subscriptions/{subId}": {
+      "schema": "Subscription",
+      "description": "Active and past subscription records."
+    },
+    "/organizations/{orgId}/invoices/{invoiceId}": {
+      "schema": "Invoice",
+      "description": "Billing history for the organization."
+    },
+    "/organizations/{orgId}/usage_logs/{logId}": {
+      "schema": "UsageLog",
+      "description": "Raw usage data for auditing."
+    },
+    "/organizations/{orgId}/credits/{txId}": {
+      "schema": "CreditTransaction",
+      "description": "Ledger for credit balance."
+    },
+    "/organizations/{orgId}/agents/{agentId}": {
+      "schema": "AiAgent",
+      "description": "Deployed AI agents for this org."
+    }
+  }
+}

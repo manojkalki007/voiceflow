@@ -14,7 +14,8 @@ import {
   MessageSquareCode, 
   Settings, 
   LogOut,
-  Mic2
+  Mic2,
+  Wallet
 } from "lucide-react"
 
 import {
@@ -35,6 +36,7 @@ const navigation = [
   { name: "Agents", href: "/agents", icon: UserRound },
   { name: "Campaigns", href: "/campaigns", icon: Megaphone },
   { name: "Calls History", href: "/calls", icon: PhoneCall },
+  { name: "Billing & Credits", href: "/billing", icon: Wallet },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
   { name: "CRM Integrations", href: "/crm", icon: Database },
   { name: "Automation", href: "/automation", icon: MessageSquareCode },

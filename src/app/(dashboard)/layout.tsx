@@ -2,6 +2,7 @@
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 import { Toaster } from "@/components/ui/toaster"
+import { AiCommandCenter } from "@/components/ai-command-center"
 
 export default function DashboardLayout({
   children,
@@ -10,7 +11,7 @@ export default function DashboardLayout({
 }) {
   return (
     <SidebarProvider>
-      <div className="flex h-screen w-full bg-background overflow-hidden">
+      <div className="flex h-screen w-full bg-background overflow-hidden relative">
         <DashboardSidebar />
         <SidebarInset className="flex flex-col flex-1 overflow-hidden">
           <header className="h-16 flex items-center justify-between px-6 border-b bg-white/50 backdrop-blur-sm sticky top-0 z-10">
@@ -33,6 +34,7 @@ export default function DashboardLayout({
             {children}
           </main>
         </SidebarInset>
+        <AiCommandCenter />
       </div>
       <Toaster />
     </SidebarProvider>
