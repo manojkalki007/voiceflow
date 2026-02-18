@@ -13,9 +13,70 @@
         "currency": { "type": "string", "enum": ["USD", "INR"] },
         "status": { "type": "string", "enum": ["active", "restricted", "suspended"] },
         "creditBalance": { "type": "number" },
+        "ownerId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "billingEmail", "status"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Internal user data for role-based access.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "orgId": { "type": "string" },
+        "role": { "type": "string", "enum": ["owner", "admin", "operator"] },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "A scheduled call run.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "agentId": { "type": "string" },
+        "orgId": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "running", "paused", "completed"] },
+        "totalContacts": { "type": "number" },
+        "processedCount": { "type": "number" },
+        "successCount": { "type": "number" },
+        "scheduledAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Target lead for calls.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "orgId": { "type": "string" },
+        "metadata": { "type": "object" },
+        "lastContacted": { "type": "string", "format": "date-time" }
+      }
+    },
+    "CallRecord": {
+      "title": "Call Record",
+      "description": "Detailed log of an AI interaction.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string" },
+        "campaignId": { "type": "string" },
+        "agentId": { "type": "string" },
+        "contactId": { "type": "string" },
+        "duration": { "type": "number" },
+        "status": { "type": "string", "enum": ["completed", "failed", "busy", "no-answer"] },
+        "outcome": { "type": "string" },
+        "transcript": { "type": "string" },
+        "recordingUrl": { "type": "string" },
+        "sentiment": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
     },
     "Subscription": {
       "title": "Subscription",
@@ -25,75 +86,32 @@
         "orgId": { "type": "string" },
         "planId": { "type": "string" },
         "billingCycle": { "type": "string", "enum": ["monthly", "yearly"] },
-        "startDate": { "type": "string", "format": "date-time" },
-        "nextBillingDate": { "type": "string", "format": "date-time" },
-        "status": { "type": "string", "enum": ["active", "cancelled", "past_due"] }
+        "status": { "type": "string", "enum": ["active", "cancelled", "past_due"] },
+        "nextBillingDate": { "type": "string", "format": "date-time" }
       }
     },
     "Invoice": {
       "title": "Invoice",
-      "description": "A billing record for services rendered.",
+      "description": "A billing record.",
       "type": "object",
       "properties": {
         "invoiceNumber": { "type": "string" },
         "orgId": { "type": "string" },
         "amount": { "type": "number" },
-        "tax": { "type": "number" },
-        "total": { "type": "number" },
-        "status": { "type": "string", "enum": ["draft", "pending", "paid", "overdue", "void"] },
-        "issueDate": { "type": "string", "format": "date-time" },
-        "dueDate": { "type": "string", "format": "date-time" },
-        "paymentLink": { "type": "string" },
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "description": { "type": "string" },
-              "quantity": { "type": "number" },
-              "unitPrice": { "type": "number" },
-              "total": { "type": "number" }
-            }
-          }
-        }
-      }
-    },
-    "UsageLog": {
-      "title": "Usage Log",
-      "description": "Records individual resource usage events.",
-      "type": "object",
-      "properties": {
-        "orgId": { "type": "string" },
-        "type": { "type": "string", "enum": ["voice_min", "stt", "tts", "llm_token", "whatsapp", "email", "crm_sync"] },
-        "quantity": { "type": "number" },
-        "creditCost": { "type": "number" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "metadata": { "type": "object" }
-      }
-    },
-    "CreditTransaction": {
-      "title": "Credit Transaction",
-      "description": "Tracks balance changes (purchases, usage deduction, refunds).",
-      "type": "object",
-      "properties": {
-        "orgId": { "type": "string" },
-        "amount": { "type": "number" },
-        "type": { "type": "string", "enum": ["topup", "deduction", "bonus", "refund"] },
-        "description": { "type": "string" },
-        "timestamp": { "type": "string", "format": "date-time" }
+        "status": { "type": "string", "enum": ["draft", "pending", "paid", "overdue"] },
+        "dueDate": { "type": "string", "format": "date-time" }
       }
     },
     "AiAgent": {
       "title": "AI Agent",
-      "description": "Configuration for a deployed voice/chat agent.",
+      "description": "Configuration for an AI agent.",
       "type": "object",
       "properties": {
         "name": { "type": "string" },
         "role": { "type": "string" },
+        "orgId": { "type": "string" },
         "personality": { "type": "string" },
-        "goals": { "type": "array", "items": { "type": "string" } },
-        "voiceId": { "type": "string" },
-        "orgId": { "type": "string" }
+        "voiceId": { "type": "string" }
       }
     }
   },
@@ -101,29 +119,33 @@
     "providers": ["google.com", "password"]
   },
   "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User identity and role info."
+    },
     "/organizations/{orgId}": {
       "schema": "Organization",
-      "description": "Base data for a company account."
+      "description": "Base organization data."
     },
-    "/organizations/{orgId}/subscriptions/{subId}": {
-      "schema": "Subscription",
-      "description": "Active and past subscription records."
+    "/organizations/{orgId}/campaigns/{campaignId}": {
+      "schema": "Campaign",
+      "description": "Campaign definitions."
     },
-    "/organizations/{orgId}/invoices/{invoiceId}": {
-      "schema": "Invoice",
-      "description": "Billing history for the organization."
+    "/organizations/{orgId}/contacts/{contactId}": {
+      "schema": "Contact",
+      "description": "Lead database."
     },
-    "/organizations/{orgId}/usage_logs/{logId}": {
-      "schema": "UsageLog",
-      "description": "Raw usage data for auditing."
-    },
-    "/organizations/{orgId}/credits/{txId}": {
-      "schema": "CreditTransaction",
-      "description": "Ledger for credit balance."
+    "/organizations/{orgId}/calls/{callId}": {
+      "schema": "CallRecord",
+      "description": "Interaction logs."
     },
     "/organizations/{orgId}/agents/{agentId}": {
       "schema": "AiAgent",
-      "description": "Deployed AI agents for this org."
+      "description": "Agent definitions."
+    },
+    "/organizations/{orgId}/invoices/{invoiceId}": {
+      "schema": "Invoice",
+      "description": "Billing records."
     }
   }
 }
