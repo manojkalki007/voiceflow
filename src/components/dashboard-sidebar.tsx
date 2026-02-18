@@ -3,7 +3,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { 
   LayoutDashboard, 
   UserRound, 
@@ -30,6 +30,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
+import { useAuth } from "@/firebase"
+import { signOut } from "firebase/auth"
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -39,13 +41,23 @@ const navigation = [
   { name: "Billing & Credits", href: "/billing", icon: Wallet },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
   { name: "CRM Integrations", href: "/crm", icon: Database },
-  { name: "Automation", href: "/automation", icon: MessageSquareCode },
   { name: "Settings", href: "/settings", icon: Settings },
 ]
 
 export function DashboardSidebar() {
   const pathname = usePathname()
+  const router = useRouter()
+  const auth = useAuth()
   const { state } = useSidebar()
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth)
+      router.push("/")
+    } catch (error) {
+      console.error("Sign out error", error)
+    }
+  }
 
   return (
     <Sidebar collapsible="icon">
@@ -82,7 +94,10 @@ export function DashboardSidebar() {
       <SidebarFooter className="p-4 border-t border-sidebar-border">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton className="w-full justify-start gap-3 text-destructive hover:text-destructive hover:bg-destructive/10">
+            <SidebarMenuButton 
+              className="w-full justify-start gap-3 text-destructive hover:text-destructive hover:bg-destructive/10"
+              onClick={handleSignOut}
+            >
               <LogOut className="size-5" />
               <span>Sign Out</span>
             </SidebarMenuButton>

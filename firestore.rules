@@ -1,0 +1,43 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper to check if user is authenticated
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Helper to get user's profile data
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // User Profile Rules
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Organization-scoped data
+    match /organizations/{orgId} {
+      // Users can access their own organization
+      allow read, write: if isSignedIn() && getUserData().orgId == orgId;
+
+      // Sub-collections inherit the same check
+      match /campaigns/{campaignId} {
+        allow read, write: if isSignedIn() && getUserData().orgId == orgId;
+      }
+      match /contacts/{contactId} {
+        allow read, write: if isSignedIn() && getUserData().orgId == orgId;
+      }
+      match /calls/{callId} {
+        allow read, write: if isSignedIn() && getUserData().orgId == orgId;
+      }
+      match /agents/{agentId} {
+        allow read, write: if isSignedIn() && getUserData().orgId == orgId;
+      }
+      match /invoices/{invoiceId} {
+        allow read, write: if isSignedIn() && getUserData().orgId == orgId;
+      }
+    }
+  }
+}

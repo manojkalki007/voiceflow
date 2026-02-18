@@ -2,9 +2,9 @@
 "use client"
 
 import * as React from "react"
-import { Plus, Search, MoreVertical, Bot, Settings2, Languages, Mic2, Info } from "lucide-react"
+import { Plus, Search, MoreVertical, Bot, Settings2, Mic2, Info, Zap, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { 
   Dialog, 
@@ -22,6 +22,9 @@ import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { aiAgentConfigFromPrompt } from "@/ai/flows/generate-agent-config"
 import { useToast } from "@/hooks/use-toast"
+import { useUser, useFirestore, useCollection } from "@/firebase"
+import { collection, query, where, addDoc, serverTimestamp } from "firebase/firestore"
+import { cn } from "@/lib/utils"
 
 const agentTemplates = [
   { id: "sales", name: "Sales Agent", description: "Persuasive and energetic for outbound sales." },
@@ -31,25 +34,56 @@ const agentTemplates = [
 ]
 
 export default function AgentsPage() {
+  const { user } = useUser()
+  const db = useFirestore()
+  const { toast } = useToast()
+  
   const [isCreating, setIsCreating] = React.useState(false)
   const [generatePrompt, setGeneratePrompt] = React.useState("")
   const [isGenerating, setIsGenerating] = React.useState(false)
-  const [agents, setAgents] = React.useState([
-    { id: "1", name: "SalesBot v2", purpose: "Inbound sales for premium plans", personality: "Energetic", status: "Active" },
-    { id: "2", name: "Lead Qualifier", purpose: "Filtering cold leads from CSV", personality: "Professional", status: "Inactive" },
-  ])
-  const { toast } = useToast()
+  const [userProfile, setUserProfile] = React.useState<any>(null)
+
+  // Fetch user profile to get orgId
+  React.useEffect(() => {
+    if (user) {
+      const userRef = collection(db, "users")
+      // In a real app, we'd use useDoc for the specific user
+      // For now, let's assume we have the profile via a hook or fetch
+    }
+  }, [user, db])
+
+  // Get Org ID - in a real app this would be more robust
+  // Placeholder logic to find the orgId from the user's data
+  const { data: userData } = useCollection(user ? query(collection(db, "users"), where("email", "==", user.email)) : null)
+  const orgId = userData?.[0]?.orgId
+
+  const agentsQuery = React.useMemo(() => {
+    if (!db || !orgId) return null
+    return collection(db, "organizations", orgId, "agents")
+  }, [db, orgId])
+
+  const { data: agents, loading: agentsLoading } = useCollection(agentsQuery)
 
   const handleGenerateConfig = async () => {
-    if (!generatePrompt) return
+    if (!generatePrompt || !orgId) return
     setIsGenerating(true)
     try {
       const config = await aiAgentConfigFromPrompt({ description: generatePrompt })
-      toast({
-        title: "Agent Configuration Generated",
-        description: `Successfully generated ${config.name}. Adjust settings below.`,
+      
+      // Auto-save the generated agent
+      const agentsRef = collection(db, "organizations", orgId, "agents")
+      addDoc(agentsRef, {
+        ...config,
+        status: "Active",
+        createdAt: serverTimestamp(),
       })
-      // In a real app, we'd pre-fill a form here
+
+      toast({
+        title: "Agent Created",
+        description: `Successfully deployed ${config.name}.`,
+      })
+      setIsCreating(false)
+      setGeneratePrompt("")
     } catch (error) {
       toast({
         variant: "destructive",
@@ -93,7 +127,7 @@ export default function AgentsPage() {
                 <div className="space-y-2">
                   <Label>Describe your agent's role</Label>
                   <Textarea 
-                    placeholder="e.g. A friendly student counselor for a coding bootcamp who handles inbound inquiries about curriculum and pricing..."
+                    placeholder="e.g. A friendly student counselor for a coding bootcamp..."
                     className="h-32"
                     value={generatePrompt}
                     onChange={(e) => setGeneratePrompt(e.target.value)}
@@ -109,7 +143,7 @@ export default function AgentsPage() {
                   disabled={isGenerating || !generatePrompt}
                 >
                   <Zap className={cn("size-4", isGenerating && "animate-spin")} />
-                  {isGenerating ? "Generating..." : "Generate Configuration"}
+                  {isGenerating ? "Generating..." : "Generate & Deploy Agent"}
                 </Button>
               </TabsContent>
               
@@ -133,48 +167,12 @@ export default function AgentsPage() {
                     </Select>
                   </div>
                 </div>
-
                 <div className="space-y-2">
                   <Label>Personality & Tone</Label>
-                  <Textarea placeholder="Professional, empathetic, and slightly formal. Uses clear and concise sentences." />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Voice Model</Label>
-                    <Select defaultValue="elevenlabs">
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="elevenlabs">ElevenLabs Multi-lingual</SelectItem>
-                        <SelectItem value="openai">OpenAI TTS-1</SelectItem>
-                        <SelectItem value="deepgram">Deepgram Aura</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Language</Label>
-                    <Select defaultValue="en-us">
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="en-us">English (US)</SelectItem>
-                        <SelectItem value="en-gb">English (UK)</SelectItem>
-                        <SelectItem value="es">Spanish</SelectItem>
-                        <SelectItem value="fr">French</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <Textarea placeholder="Professional, empathetic, and slightly formal..." />
                 </div>
               </TabsContent>
             </Tabs>
-            
-            <DialogFooter className="mt-6">
-              <Button variant="outline" onClick={() => setIsCreating(false)}>Cancel</Button>
-              <Button onClick={() => setIsCreating(false)}>Deploy Agent</Button>
-            </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
@@ -189,64 +187,66 @@ export default function AgentsPage() {
         </Button>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {agents.map((agent) => (
-          <Card key={agent.id} className="group hover:border-primary/50 transition-all cursor-pointer">
-            <CardHeader className="flex flex-row items-start justify-between space-y-0">
-              <div className="space-y-1">
-                <CardTitle className="flex items-center gap-2">
-                  <div className="bg-primary/10 text-primary p-1 rounded">
-                    <Bot className="size-5" />
-                  </div>
-                  {agent.name}
-                </CardTitle>
-                <Badge variant={agent.status === "Active" ? "default" : "secondary"}>
-                  {agent.status}
-                </Badge>
-              </div>
-              <Button variant="ghost" size="icon">
-                <MoreVertical className="size-4" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="text-sm">
-                  <p className="font-medium text-muted-foreground uppercase text-[10px] tracking-wider mb-1">Purpose</p>
-                  <p className="line-clamp-2">{agent.purpose}</p>
+      {agentsLoading ? (
+        <div className="flex justify-center py-20">
+          <Loader2 className="size-8 animate-spin text-primary" />
+        </div>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {agents?.map((agent: any) => (
+            <Card key={agent.id} className="group hover:border-primary/50 transition-all cursor-pointer">
+              <CardHeader className="flex flex-row items-start justify-between space-y-0">
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2">
+                    <div className="bg-primary/10 text-primary p-1 rounded">
+                      <Bot className="size-5" />
+                    </div>
+                    {agent.name}
+                  </CardTitle>
+                  <Badge variant={agent.status === "Active" ? "default" : "secondary"}>
+                    {agent.status}
+                  </Badge>
                 </div>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <p className="font-medium text-muted-foreground uppercase text-[10px] tracking-wider mb-1">Personality</p>
-                    <p>{agent.personality}</p>
+                <Button variant="ghost" size="icon">
+                  <MoreVertical className="size-4" />
+                </Button>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="text-sm">
+                    <p className="font-medium text-muted-foreground uppercase text-[10px] tracking-wider mb-1">Purpose</p>
+                    <p className="line-clamp-2">{agent.purpose}</p>
                   </div>
-                  <div>
-                    <p className="font-medium text-muted-foreground uppercase text-[10px] tracking-wider mb-1">Voice</p>
-                    <p className="flex items-center gap-1"><Mic2 className="size-3" /> Female (Soft)</p>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <p className="font-medium text-muted-foreground uppercase text-[10px] tracking-wider mb-1">Personality</p>
+                      <p>{agent.personality}</p>
+                    </div>
+                    <div>
+                      <p className="font-medium text-muted-foreground uppercase text-[10px] tracking-wider mb-1">Voice</p>
+                      <p className="flex items-center gap-1"><Mic2 className="size-3" /> AI Default</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </CardContent>
-            <CardFooter className="bg-accent/5 py-3 border-t flex justify-between">
-              <Button variant="ghost" size="sm" className="text-xs">Analytics</Button>
-              <Button size="sm" className="text-xs gap-2">
-                Edit Agent
-              </Button>
-            </CardFooter>
-          </Card>
-        ))}
+              </CardContent>
+              <CardFooter className="bg-accent/5 py-3 border-t flex justify-between">
+                <Button variant="ghost" size="sm" className="text-xs">Analytics</Button>
+                <Button size="sm" className="text-xs gap-2">Edit Agent</Button>
+              </CardFooter>
+            </Card>
+          ))}
 
-        <Card className="border-dashed flex flex-col items-center justify-center p-8 hover:bg-accent/5 transition-colors cursor-pointer" onClick={() => setIsCreating(true)}>
-          <div className="bg-primary/5 p-4 rounded-full mb-4">
-            <Plus className="size-8 text-primary" />
-          </div>
-          <p className="font-semibold text-lg">New Agent</p>
-          <p className="text-sm text-muted-foreground text-center">Deploy another expert AI agent to your team.</p>
-        </Card>
-      </div>
+          {agents?.length === 0 && (
+            <Card className="border-dashed flex flex-col items-center justify-center p-8 hover:bg-accent/5 transition-colors cursor-pointer" onClick={() => setIsCreating(true)}>
+              <div className="bg-primary/5 p-4 rounded-full mb-4">
+                <Plus className="size-8 text-primary" />
+              </div>
+              <p className="font-semibold text-lg">No Agents Yet</p>
+              <p className="text-sm text-muted-foreground text-center">Deploy your first AI expert to get started.</p>
+            </Card>
+          )}
+        </div>
+      )}
     </div>
   )
-}
-
-function cn(...classes: any[]) {
-  return classes.filter(Boolean).join(" ")
 }
