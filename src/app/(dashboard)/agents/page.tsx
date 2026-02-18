@@ -34,6 +34,7 @@ const agentTemplates = [
 ]
 
 export default function AgentsPage() {
+  const [mounted, setMounted] = React.useState(false)
   const { user } = useUser()
   const db = useFirestore()
   const { toast } = useToast()
@@ -41,20 +42,18 @@ export default function AgentsPage() {
   const [isCreating, setIsCreating] = React.useState(false)
   const [generatePrompt, setGeneratePrompt] = React.useState("")
   const [isGenerating, setIsGenerating] = React.useState(false)
-  const [userProfile, setUserProfile] = React.useState<any>(null)
 
-  // Fetch user profile to get orgId
   React.useEffect(() => {
-    if (user) {
-      const userRef = collection(db, "users")
-      // In a real app, we'd use useDoc for the specific user
-      // For now, let's assume we have the profile via a hook or fetch
-    }
-  }, [user, db])
+    setMounted(true)
+  }, [])
 
-  // Get Org ID - in a real app this would be more robust
-  // Placeholder logic to find the orgId from the user's data
-  const { data: userData } = useCollection(user ? query(collection(db, "users"), where("email", "==", user.email)) : null)
+  // Get Org ID
+  const userQuery = React.useMemo(() => {
+    if (!db || !user?.email) return null
+    return query(collection(db, "users"), where("email", "==", user.email))
+  }, [db, user?.email])
+  
+  const { data: userData } = useCollection(userQuery)
   const orgId = userData?.[0]?.orgId
 
   const agentsQuery = React.useMemo(() => {
@@ -70,7 +69,6 @@ export default function AgentsPage() {
     try {
       const config = await aiAgentConfigFromPrompt({ description: generatePrompt })
       
-      // Auto-save the generated agent
       const agentsRef = collection(db, "organizations", orgId, "agents")
       addDoc(agentsRef, {
         ...config,
@@ -93,6 +91,14 @@ export default function AgentsPage() {
     } finally {
       setIsGenerating(false)
     }
+  }
+
+  if (!mounted) {
+    return (
+      <div className="flex justify-center py-20">
+        <Loader2 className="size-8 animate-spin text-primary" />
+      </div>
+    )
   }
 
   return (

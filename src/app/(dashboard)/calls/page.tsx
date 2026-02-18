@@ -8,12 +8,11 @@ import {
   Search, 
   Filter, 
   Play, 
-  Download,
   CheckCircle,
-  XCircle,
   Clock,
   ExternalLink,
-  MessageSquare
+  MessageSquare,
+  Loader2
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -72,7 +71,20 @@ const callHistory = [
 ]
 
 export default function CallsPage() {
+  const [mounted, setMounted] = React.useState(false)
   const [selectedCall, setSelectedCall] = React.useState<typeof callHistory[0] | null>(null)
+
+  React.useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  if (!mounted) {
+    return (
+      <div className="flex justify-center py-20">
+        <Loader2 className="size-8 animate-spin text-primary" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-8">
@@ -80,12 +92,6 @@ export default function CallsPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Call History</h1>
           <p className="text-muted-foreground">Detailed logs of all interactions handled by your AI agents.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="gap-2">
-            <Download className="size-4" />
-            Export CSV
-          </Button>
         </div>
       </div>
 
@@ -252,4 +258,3 @@ export default function CallsPage() {
     </div>
   )
 }
-
