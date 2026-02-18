@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Organization": {
@@ -86,12 +87,14 @@
       "properties": {
         "name": { "type": "string" },
         "role": { "type": "string" },
-        "orgId": { "type": "string" },
+        "purpose": { "type": "string" },
         "personality": { "type": "string" },
+        "conversationGoals": { "type": "array", "items": { "type": "string" } },
+        "knowledgeBaseInstructions": { "type": "string" },
+        "fallbackResponses": { "type": "string" },
         "voiceId": { "type": "string" },
-        "templateId": { "type": "string" },
-        "knowledgeBase": { "type": "string" },
-        "learningData": { "type": "object" }
+        "orgId": { "type": "string" },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] }
       }
     },
     "VoiceProfile": {
@@ -105,18 +108,6 @@
         "orgId": { "type": "string" },
         "sampleUrl": { "type": "string" },
         "status": { "type": "string", "enum": ["processing", "active", "failed"] }
-      }
-    },
-    "AgentTemplate": {
-      "title": "Agent Template",
-      "description": "Pre-configured agent archetypes.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "description": { "type": "string" },
-        "defaultRole": { "type": "string" },
-        "defaultPersonality": { "type": "string" },
-        "defaultKnowledge": { "type": "string" }
       }
     },
     "Lead": {

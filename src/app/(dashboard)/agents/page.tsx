@@ -2,7 +2,7 @@
 "use client"
 
 import * as React from "react"
-import { Plus, Search, MoreVertical, Bot, Settings2, Mic2, Info, Zap, Loader2, Sparkles, BookOpen, Headset, CalendarDays, Rocket } from "lucide-react"
+import { Plus, Search, MoreVertical, Bot, Settings2, Mic2, Sparkles, Loader2, BookOpen, Headset, CalendarDays, Rocket } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -12,11 +12,9 @@ import {
   DialogDescription, 
   DialogHeader, 
   DialogTitle, 
-  DialogTrigger,
-  DialogFooter
+  DialogTrigger
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -27,10 +25,54 @@ import { collection, query, where, addDoc, serverTimestamp } from "firebase/fire
 import { cn } from "@/lib/utils"
 
 const agentTemplates = [
-  { id: "sales", name: "Sales Agent", icon: Rocket, description: "Persuasive and energetic for outbound sales.", defaultPrompt: "You are a professional sales agent. Your goal is to pitch our cloud products." },
-  { id: "counselor", name: "Student Counselor", icon: BookOpen, description: "Helpful guidance for educational admissions.", defaultPrompt: "You are an academic counselor. Guide students through our course catalogs." },
-  { id: "support", name: "Customer Support", icon: Headset, description: "Patient and helpful for resolving queries.", defaultPrompt: "You are a patient support agent. Resolve customer technical issues." },
-  { id: "booking", name: "Scheduling Assistant", icon: CalendarDays, description: "Organized for booking appointments.", defaultPrompt: "You are an appointment scheduler. Find the best slot for our clients." },
+  { 
+    id: "sales", 
+    name: "Sales Agent", 
+    icon: Rocket, 
+    description: "Persuasive and energetic for outbound sales.", 
+    role: "Sales Representative",
+    purpose: "Qualify leads and schedule demos for our cloud software products.",
+    personality: "Enthusiastic, professional, and empathetic to customer pain points.",
+    conversationGoals: ["Schedule a demo", "Confirm budget availability", "Handle pricing objections"],
+    knowledgeBaseInstructions: "Familiar with our standard SaaS tiers: Starter, Growth, and Pro.",
+    fallbackResponses: "If unsure about technical specs, offer to have a senior engineer follow up."
+  },
+  { 
+    id: "counselor", 
+    name: "Student Counselor", 
+    icon: BookOpen, 
+    description: "Helpful guidance for educational admissions.", 
+    role: "Academic Advisor",
+    purpose: "Help students find the right courses for their career goals.",
+    personality: "Nurturing, patient, and highly informative.",
+    conversationGoals: ["Identify student interests", "Check prerequisite eligibility", "Book enrollment meeting"],
+    knowledgeBaseInstructions: "Access to university course catalog and financial aid deadlines.",
+    fallbackResponses: "Refer complex financial aid questions to the registrar's office."
+  },
+  { 
+    id: "support", 
+    name: "Customer Support", 
+    icon: Headset, 
+    description: "Patient and helpful for resolving queries.", 
+    role: "Support Specialist",
+    purpose: "Resolve technical issues and guide users through common tasks.",
+    personality: "Calm, methodical, and clear in communication.",
+    conversationGoals: ["Identify issue root cause", "Verify user identity", "Provide step-by-step resolution"],
+    knowledgeBaseInstructions: "Access to internal knowledge base and FAQ articles.",
+    fallbackResponses: "Escalate to a human supervisor if the user expresses high frustration."
+  },
+  { 
+    id: "booking", 
+    name: "Scheduling Assistant", 
+    icon: CalendarDays, 
+    description: "Organized for booking appointments.", 
+    role: "Administrative Assistant",
+    purpose: "Coordinate calendars and find optimal time slots for meetings.",
+    personality: "Efficient, polite, and detail-oriented.",
+    conversationGoals: ["Find available time slot", "Collect meeting attendees", "Send calendar invite"],
+    knowledgeBaseInstructions: "Real-time access to executive calendars and office hours.",
+    fallbackResponses: "Ask for alternative days if the requested date is fully booked."
+  },
 ]
 
 export default function AgentsPage() {
@@ -68,7 +110,9 @@ export default function AgentsPage() {
       const agentsRef = collection(db, "organizations", orgId, "agents")
       await addDoc(agentsRef, {
         ...data,
+        orgId,
         status: "Active",
+        voiceId: data.voiceId || "default_natural",
         createdAt: serverTimestamp(),
       })
       toast({ title: "Agent Created", description: `Successfully deployed ${data.name}.` })
@@ -83,7 +127,12 @@ export default function AgentsPage() {
     setIsGenerating(true)
     try {
       const config = await aiAgentConfigFromPrompt({ description: generatePrompt })
-      await handleCreateAgent(config)
+      // Map AI flow output to schema role field
+      const agentData = {
+        ...config,
+        role: config.name // Use name as initial role if not specified
+      }
+      await handleCreateAgent(agentData)
       setGeneratePrompt("")
     } catch (error) {
       toast({ variant: "destructive", title: "Generation Failed", description: "AI could not process prompt." })
@@ -125,7 +174,15 @@ export default function AgentsPage() {
               <TabsContent value="templates" className="flex-1 overflow-y-auto p-6 m-0">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {agentTemplates.map((template) => (
-                    <Card key={template.id} className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => handleCreateAgent({ name: template.name, role: template.name, personality: template.description, purpose: template.defaultPrompt })}>
+                    <Card key={template.id} className="cursor-pointer hover:border-primary/50 transition-colors" onClick={() => handleCreateAgent({ 
+                      name: template.name, 
+                      role: template.role, 
+                      personality: template.personality, 
+                      purpose: template.purpose,
+                      conversationGoals: template.conversationGoals,
+                      knowledgeBaseInstructions: template.knowledgeBaseInstructions,
+                      fallbackResponses: template.fallbackResponses
+                    })}>
                       <CardHeader className="flex flex-row items-center gap-4 pb-2">
                         <div className="bg-primary/10 p-2 rounded-lg text-primary">
                           <template.icon className="size-5" />
@@ -181,7 +238,7 @@ export default function AgentsPage() {
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {agents?.map((agent: any) => (
-            <Card key={agent.id} className="group hover:shadow-md transition-all border-l-4 border-l-primary">
+            <Card key={agent.id} className="group hover:shadow-md transition-all border-l-4 border-l-primary flex flex-col h-full">
               <CardHeader className="flex flex-row items-start justify-between space-y-0">
                 <div className="space-y-1">
                   <CardTitle className="flex items-center gap-2">
@@ -193,7 +250,7 @@ export default function AgentsPage() {
                   <div className="flex gap-2 items-center">
                     <Badge variant="secondary" className="font-normal">{agent.role}</Badge>
                     <div className="flex items-center text-[10px] text-muted-foreground gap-1">
-                      <div className="size-1.5 rounded-full bg-green-500" /> Live
+                      <div className="size-1.5 rounded-full bg-green-500" /> {agent.status || 'Active'}
                     </div>
                   </div>
                 </div>
@@ -201,16 +258,20 @@ export default function AgentsPage() {
                   <MoreVertical className="size-4" />
                 </Button>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground line-clamp-2 italic">"{agent.personality}"</p>
-                <div className="flex items-center justify-between text-xs bg-accent/30 p-2 rounded">
-                  <div className="flex items-center gap-1"><Mic2 className="size-3" /> Voice: AI Natural</div>
-                  <div className="flex items-center gap-1 text-primary"><Sparkles className="size-3" /> Self-Evolving</div>
+              <CardContent className="space-y-4 flex-1">
+                <p className="text-sm text-muted-foreground line-clamp-3 italic">"{agent.personality}"</p>
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {agent.conversationGoals?.slice(0, 2).map((goal: string, idx: number) => (
+                    <Badge key={idx} variant="outline" className="text-[10px] font-normal">{goal}</Badge>
+                  ))}
+                  {agent.conversationGoals?.length > 2 && <Badge variant="outline" className="text-[10px] font-normal">+{agent.conversationGoals.length - 2} more</Badge>}
                 </div>
               </CardContent>
-              <CardFooter className="pt-2 flex justify-between gap-2 border-t">
-                <Button variant="ghost" size="sm" className="flex-1">Logs</Button>
-                <Button size="sm" className="flex-1">Settings</Button>
+              <CardFooter className="pt-2 flex justify-between gap-2 border-t bg-slate-50/50 rounded-b-lg">
+                <div className="flex items-center gap-4 text-[10px] text-muted-foreground w-full justify-between">
+                  <div className="flex items-center gap-1"><Mic2 className="size-3" /> Voice: {agent.voiceId === 'default_natural' ? 'Natural' : 'Custom'}</div>
+                  <div className="flex items-center gap-1 text-primary font-medium"><Sparkles className="size-3" /> Self-Evolving</div>
+                </div>
               </CardFooter>
             </Card>
           ))}
