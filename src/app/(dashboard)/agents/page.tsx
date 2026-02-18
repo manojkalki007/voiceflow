@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -51,7 +52,7 @@ export default function AgentsPage() {
     return query(collection(db, "users"), where("email", "==", user.email))
   }, [db, user?.email])
   
-  const { data: userData } = useCollection(userData => userData)
+  const { data: userData } = useCollection(userQuery)
   const orgId = userData?.[0]?.orgId
 
   const agentsQuery = React.useMemo(() => {
