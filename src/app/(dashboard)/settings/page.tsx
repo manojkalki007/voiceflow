@@ -10,7 +10,9 @@ import {
   Globe, 
   UserPlus, 
   Trash2, 
-  Save 
+  Save,
+  Phone,
+  Cloud
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,8 +22,55 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Switch } from "@/components/ui/switch"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useUser, useFirestore, useDoc } from "@/firebase"
+import { doc, updateDoc, serverTimestamp } from "firebase/firestore"
+import { useToast } from "@/hooks/use-toast"
 
 export default function SettingsPage() {
+  const { user } = useUser()
+  const db = useFirestore()
+  const { toast } = useToast()
+  const [mounted, setMounted] = React.useState(false)
+
+  React.useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // In production, orgId would be fetched from user profile
+  // For prototype, we derive it
+  const orgId = user ? `org_${user.uid.substring(0, 5)}` : null
+  const orgRef = React.useMemo(() => orgId ? doc(db, "organizations", orgId) : null, [db, orgId])
+  const { data: organization } = useDoc(orgRef)
+
+  const [telephony, setTelephony] = React.useState({
+    provider: "twilio",
+    accountSid: "",
+    apiKey: "",
+    apiSecret: "",
+    fromNumber: ""
+  })
+
+  React.useEffect(() => {
+    if (organization?.telephonyConfig) {
+      setTelephony(organization.telephonyConfig)
+    }
+  }, [organization])
+
+  const handleSaveTelephony = async () => {
+    if (!orgRef) return
+    try {
+      await updateDoc(orgRef, {
+        telephonyConfig: telephony,
+        updatedAt: serverTimestamp()
+      })
+      toast({ title: "Settings Saved", description: "Telephony provider connected successfully." })
+    } catch (e) {
+      toast({ variant: "destructive", title: "Save Failed", description: "Could not update telephony settings." })
+    }
+  }
+
+  if (!mounted) return null
+
   return (
     <div className="space-y-8 pb-20">
       <div>
@@ -34,17 +83,14 @@ export default function SettingsPage() {
           <TabsTrigger value="organization" className="gap-2">
             <Building2 className="size-4" /> Organization
           </TabsTrigger>
-          <TabsTrigger value="team" className="gap-2">
-            <UserPlus className="size-4" /> Team
+          <TabsTrigger value="telephony" className="gap-2">
+            <Phone className="size-4" /> Telephony
           </TabsTrigger>
           <TabsTrigger value="api" className="gap-2">
             <Key className="size-4" /> API Keys
           </TabsTrigger>
           <TabsTrigger value="notifications" className="gap-2">
             <Bell className="size-4" /> Notifications
-          </TabsTrigger>
-          <TabsTrigger value="security" className="gap-2">
-            <Shield className="size-4" /> Security
           </TabsTrigger>
         </TabsList>
 
@@ -58,8 +104,8 @@ export default function SettingsPage() {
               <CardContent className="space-y-6">
                 <div className="flex items-center gap-6 pb-6 border-b">
                   <Avatar className="size-20 border-4 border-white shadow-lg">
-                    <AvatarImage src="https://picsum.photos/seed/org/200" />
-                    <AvatarFallback>AC</AvatarFallback>
+                    <AvatarImage src={`https://picsum.photos/seed/${orgId}/200`} />
+                    <AvatarFallback>VF</AvatarFallback>
                   </Avatar>
                   <div className="space-y-2">
                     <Button variant="outline" size="sm">Change Logo</Button>
@@ -69,65 +115,83 @@ export default function SettingsPage() {
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="org-name">Organization Name</Label>
-                    <Input id="org-name" defaultValue="Acme Corp" />
+                    <Input id="org-name" value={organization?.name || ""} readOnly />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="org-email">Support Email</Label>
-                    <Input id="org-email" type="email" defaultValue="support@acme.com" />
+                    <Input id="org-email" type="email" value={organization?.billingEmail || ""} readOnly />
                   </div>
-                  <div className="space-y-2">
-                    <Label>Default Currency</Label>
-                    <Select defaultValue="usd">
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="usd">USD - US Dollar</SelectItem>
-                        <SelectItem value="inr">INR - Indian Rupee</SelectItem>
-                        <SelectItem value="eur">EUR - Euro</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Default Language</Label>
-                    <Select defaultValue="en">
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="en">English (US)</SelectItem>
-                        <SelectItem value="es">Spanish</SelectItem>
-                        <SelectItem value="fr">French</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </CardContent>
-              <CardFooter className="bg-muted/30 border-t py-4">
-                <Button className="ml-auto gap-2">
-                  <Save className="size-4" /> Save Changes
-                </Button>
-              </CardFooter>
-            </Card>
-
-            <Card className="border-destructive/20 bg-destructive/5">
-              <CardHeader>
-                <CardTitle className="text-destructive">Danger Zone</CardTitle>
-                <CardDescription>Irreversible actions for your organization.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-semibold">Delete Workspace</p>
-                    <p className="text-sm text-muted-foreground">Once you delete a workspace, there is no going back. Please be certain.</p>
-                  </div>
-                  <Button variant="destructive" className="gap-2">
-                    <Trash2 className="size-4" /> Delete Acme Corp
-                  </Button>
                 </div>
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="telephony">
+          <Card>
+            <CardHeader>
+              <CardTitle>Telephony Provider</CardTitle>
+              <CardDescription>Connect VoiceFlow to your Twilio or Exotel accounts to enable real calls.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label>Provider</Label>
+                <Select value={telephony.provider} onValueChange={(val) => setTelephony(t => ({...t, provider: val}))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="twilio">Twilio (Global)</SelectItem>
+                    <SelectItem value="exotel">Exotel (India & SE Asia)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label>Account SID / Key</Label>
+                  <Input 
+                    placeholder={telephony.provider === 'twilio' ? 'AC...' : 'Exotel Key'} 
+                    value={telephony.accountSid}
+                    onChange={(e) => setTelephony(t => ({...t, accountSid: e.target.value}))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Auth Token / API Secret</Label>
+                  <Input 
+                    type="password" 
+                    placeholder="••••••••••••" 
+                    value={telephony.apiKey}
+                    onChange={(e) => setTelephony(t => ({...t, apiKey: e.target.value}))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Sender ID / Phone Number</Label>
+                  <Input 
+                    placeholder="+1 234 567 8900" 
+                    value={telephony.fromNumber}
+                    onChange={(e) => setTelephony(t => ({...t, fromNumber: e.target.value}))}
+                  />
+                </div>
+              </div>
+
+              <div className="bg-muted/30 p-4 rounded-lg border border-dashed text-sm flex items-start gap-3">
+                <Cloud className="size-5 text-primary mt-0.5" />
+                <div>
+                  <p className="font-semibold">Webhook URL</p>
+                  <p className="text-muted-foreground mt-1">Configure your telephony provider to send events to:</p>
+                  <code className="bg-background px-2 py-1 rounded mt-2 block w-fit text-primary font-mono text-xs">
+                    https://api.voiceflow.ai/webhooks/{telephony.provider}/{orgId}
+                  </code>
+                </div>
+              </div>
+            </CardContent>
+            <CardFooter className="bg-muted/30 border-t py-4">
+              <Button onClick={handleSaveTelephony} className="ml-auto gap-2">
+                <Save className="size-4" /> Save Configuration
+              </Button>
+            </CardFooter>
+          </Card>
         </TabsContent>
 
         <TabsContent value="api">
@@ -145,68 +209,14 @@ export default function SettingsPage() {
               <div className="space-y-4">
                 {[
                   { name: "Production Key", key: "vf_live_••••••••••••••••••••", created: "Oct 12, 2024", lastUsed: "2 mins ago" },
-                  { name: "Development Hook", key: "vf_test_••••••••••••••••••••", created: "Nov 01, 2024", lastUsed: "Never" },
                 ].map((key) => (
                   <div key={key.name} className="flex items-center justify-between p-4 border rounded-xl bg-muted/20">
                     <div className="space-y-1">
                       <p className="font-semibold text-sm">{key.name}</p>
                       <p className="font-mono text-xs text-muted-foreground">{key.key}</p>
                     </div>
-                    <div className="text-right space-y-1">
-                      <p className="text-xs text-muted-foreground">Created {key.created}</p>
-                      <div className="flex gap-2">
-                        <Button variant="ghost" size="sm" className="h-7 text-xs">Copy</Button>
-                        <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive">Revoke</Button>
-                      </div>
-                    </div>
                   </div>
                 ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="notifications">
-          <Card>
-            <CardHeader>
-              <CardTitle>Notification Preferences</CardTitle>
-              <CardDescription>Control how and when you receive alerts.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Billing Alerts</h3>
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>Low Credit Warning</Label>
-                    <p className="text-xs text-muted-foreground">Notify when balance falls below 500 credits.</p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>Invoices Generated</Label>
-                    <p className="text-xs text-muted-foreground">Receive a PDF copy of all new invoices.</p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-              </div>
-              
-              <div className="pt-6 border-t space-y-4">
-                <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Campaign Alerts</h3>
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>Campaign Completed</Label>
-                    <p className="text-xs text-muted-foreground">Get a summary report when a call run finishes.</p>
-                  </div>
-                  <Switch defaultChecked />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>High Sentiment Detection</Label>
-                    <p className="text-xs text-muted-foreground">Alert when positive leads are detected in real-time.</p>
-                  </div>
-                  <Switch />
-                </div>
               </div>
             </CardContent>
           </Card>

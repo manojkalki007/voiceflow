@@ -14,7 +14,18 @@
         "status": { "type": "string", "enum": ["active", "restricted", "suspended"] },
         "creditBalance": { "type": "number" },
         "ownerId": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "telephonyConfig": {
+          "type": "object",
+          "properties": {
+            "provider": { "type": "string", "enum": ["twilio", "exotel"] },
+            "apiKey": { "type": "string" },
+            "apiSecret": { "type": "string" },
+            "accountSid": { "type": "string" },
+            "subdomain": { "type": "string" },
+            "fromNumber": { "type": "string" }
+          }
+        }
       },
       "required": ["name", "billingEmail", "status"]
     },
@@ -39,6 +50,7 @@
         "name": { "type": "string" },
         "agentId": { "type": "string" },
         "orgId": { "type": "string" },
+        "telephonyProvider": { "type": "string", "enum": ["twilio", "exotel"] },
         "status": { "type": "string", "enum": ["draft", "scheduled", "running", "paused", "completed"] },
         "totalContacts": { "type": "number" },
         "processedCount": { "type": "number" },
@@ -69,6 +81,7 @@
         "campaignId": { "type": "string" },
         "agentId": { "type": "string" },
         "contactId": { "type": "string" },
+        "telephonyCallSid": { "type": "string" },
         "direction": { "type": "string", "enum": ["inbound", "outbound"] },
         "duration": { "type": "number" },
         "status": { "type": "string", "enum": ["completed", "failed", "busy", "no-answer", "ringing", "in-progress"] },
