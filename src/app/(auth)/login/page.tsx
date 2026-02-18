@@ -10,25 +10,37 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
+import { signInWithEmailAndPassword } from "firebase/auth"
+import { useAuth } from "@/firebase"
 
 export default function LoginPage() {
   const [loading, setLoading] = React.useState(false)
+  const [email, setEmail] = React.useState("")
+  const [password, setPassword] = React.useState("")
   const router = useRouter()
+  const auth = useAuth()
   const { toast } = useToast()
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     
-    // Simulate login for MVP - in production use getAuth() from @/firebase
-    setTimeout(() => {
-      setLoading(false)
+    try {
+      await signInWithEmailAndPassword(auth, email, password)
       toast({
         title: "Welcome back!",
         description: "Successfully signed into VoiceFlow AI.",
       })
       router.push("/dashboard")
-    }, 1000)
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Login Failed",
+        description: error.message || "Invalid credentials.",
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -47,14 +59,27 @@ export default function LoginPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="alex@acme.com" required />
+              <Input 
+                id="email" 
+                type="email" 
+                placeholder="alex@acme.com" 
+                required 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
                 <Link href="#" className="text-xs text-primary hover:underline">Forgot password?</Link>
               </div>
-              <Input id="password" type="password" required />
+              <Input 
+                id="password" 
+                type="password" 
+                required 
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </div>
           </CardContent>
           <CardFooter className="flex flex-col space-y-4">

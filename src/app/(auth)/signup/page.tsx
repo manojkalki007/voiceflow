@@ -10,25 +10,82 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
+import { createUserWithEmailAndPassword } from "firebase/auth"
+import { doc, setDoc, serverTimestamp } from "firebase/firestore"
+import { useAuth, useFirestore } from "@/firebase"
+import { errorEmitter } from "@/firebase/error-emitter"
+import { FirestorePermissionError } from "@/firebase/errors"
 
 export default function SignupPage() {
   const [loading, setLoading] = React.useState(false)
+  const [email, setEmail] = React.useState("")
+  const [password, setPassword] = React.useState("")
+  const [orgName, setOrgName] = React.useState("")
+  const [fullName, setFullName] = React.useState("")
+  
   const router = useRouter()
+  const auth = useAuth()
+  const db = useFirestore()
   const { toast } = useToast()
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     
-    // Simulate organization onboarding
-    setTimeout(() => {
-      setLoading(false)
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password)
+      const user = userCredential.user
+
+      // Initialize Organization
+      const orgId = `org_${Math.random().toString(36).substring(2, 9)}`
+      const orgRef = doc(db, "organizations", orgId)
+      
+      setDoc(orgRef, {
+        name: orgName,
+        billingEmail: email,
+        status: "active",
+        creditBalance: 100, // Welcome credits
+        ownerId: user.uid,
+        createdAt: serverTimestamp(),
+      }).catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: orgRef.path,
+          operation: 'write',
+          requestResourceData: { orgName }
+        }))
+      })
+
+      // Initialize User Profile
+      const userRef = doc(db, "users", user.uid)
+      setDoc(userRef, {
+        name: fullName,
+        email: email,
+        orgId: orgId,
+        role: "owner",
+        status: "active",
+        createdAt: serverTimestamp(),
+      }).catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: userRef.path,
+          operation: 'write',
+          requestResourceData: { fullName, email }
+        }))
+      })
+
       toast({
         title: "Account created",
         description: "Your organization is ready. Welcome aboard!",
       })
       router.push("/dashboard")
-    }, 1500)
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Signup Failed",
+        description: error.message || "Could not create account.",
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -50,14 +107,28 @@ export default function SignupPage() {
                 <Label htmlFor="orgName">Organization Name</Label>
                 <div className="relative">
                   <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                  <Input id="orgName" placeholder="Acme Corp" className="pl-10" required />
+                  <Input 
+                    id="orgName" 
+                    placeholder="Acme Corp" 
+                    className="pl-10" 
+                    required 
+                    value={orgName}
+                    onChange={(e) => setOrgName(e.target.value)}
+                  />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="fullName">Your Full Name</Label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                  <Input id="fullName" placeholder="Alex Johnson" className="pl-10" required />
+                  <Input 
+                    id="fullName" 
+                    placeholder="Alex Johnson" 
+                    className="pl-10" 
+                    required 
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                  />
                 </div>
               </div>
             </div>
@@ -66,7 +137,15 @@ export default function SignupPage() {
               <Label htmlFor="email">Work Email</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input id="email" type="email" placeholder="alex@acme.com" className="pl-10" required />
+                <Input 
+                  id="email" 
+                  type="email" 
+                  placeholder="alex@acme.com" 
+                  className="pl-10" 
+                  required 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
               </div>
             </div>
 
@@ -74,7 +153,14 @@ export default function SignupPage() {
               <Label htmlFor="password">Password</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input id="password" type="password" className="pl-10" required />
+                <Input 
+                  id="password" 
+                  type="password" 
+                  className="pl-10" 
+                  required 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
               </div>
             </div>
 
