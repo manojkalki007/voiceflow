@@ -13,7 +13,9 @@ import {
   ExternalLink,
   MessageSquare,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  Sparkles,
+  UserPlus
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,8 +33,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useUser, useFirestore, useCollection } from "@/firebase"
-import { collection, query, orderBy, limit } from "firebase/firestore"
+import { collection, query, orderBy, limit, doc, updateDoc, addDoc, serverTimestamp } from "firebase/firestore"
 import { cn } from "@/lib/utils"
+import { analyzeCallTranscript } from "@/ai/flows/analyze-call-transcript"
+import { extractLeadData } from "@/ai/flows/extract-lead-data"
+import { useToast } from "@/hooks/use-toast"
 
 const demoCallHistory = [
   { 
@@ -71,10 +76,11 @@ export default function CallsPage() {
   const [mounted, setMounted] = React.useState(false)
   const { user } = useUser()
   const db = useFirestore()
+  const { toast } = useToast()
   const [selectedCall, setSelectedCall] = React.useState<any | null>(null)
   const [searchQuery, setSearchQuery] = React.useState("")
+  const [isAnalyzing, setIsAnalyzing] = React.useState(false)
 
-  // Simulation for organization context
   const orgId = user ? `org_${user.uid.substring(0, 5)}` : null
 
   const callsQuery = React.useMemo(() => {
@@ -91,6 +97,69 @@ export default function CallsPage() {
   React.useEffect(() => {
     setMounted(true)
   }, [])
+
+  const handleAiAnalysis = async (call: any) => {
+    if (!orgId || !call.transcript) {
+      toast({
+        variant: "destructive",
+        title: "Analysis Failed",
+        description: "No transcript available for AI analysis."
+      })
+      return
+    }
+
+    setIsAnalyzing(true)
+    try {
+      // 1. Analyze Transcript for Summary & Sentiment
+      const analysis = await analyzeCallTranscript({ transcript: call.transcript })
+      
+      // 2. Extract Lead Data
+      const leadInfo = await extractLeadData({ transcript: call.transcript })
+
+      // 3. Update Call Record in Firestore
+      const callRef = doc(db, "organizations", orgId, "calls", call.id)
+      const updatedData = {
+        summary: analysis.summary,
+        sentiment: analysis.sentiment,
+        keyInformation: analysis.keyInformation,
+        interestScore: leadInfo.intent === 'interested' ? 80 : 30, // Rough mapping
+        outcome: leadInfo.intent.replace('_', ' ')
+      }
+      
+      await updateDoc(callRef, updatedData)
+
+      // 4. If interested, sync to CRM leads collection
+      if (leadInfo.intent === 'interested' || leadInfo.intent === 'callback') {
+        const leadsRef = collection(db, "organizations", orgId, "leads")
+        await addDoc(leadsRef, {
+          ...leadInfo,
+          phone: call.phone,
+          status: 'new',
+          sourceCallId: call.id,
+          createdAt: serverTimestamp()
+        })
+        toast({
+          title: "Lead Captured",
+          description: `${leadInfo.name || 'New Lead'} has been added to your CRM.`
+        })
+      }
+
+      setSelectedCall({ ...call, ...updatedData })
+      toast({
+        title: "Analysis Complete",
+        description: "AI insights have been updated."
+      })
+    } catch (error) {
+      console.error(error)
+      toast({
+        variant: "destructive",
+        title: "AI Error",
+        description: "Failed to process call insights."
+      })
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }
 
   if (!mounted) {
     return (
@@ -185,10 +254,10 @@ export default function CallsPage() {
                 <TableCell>
                   <div className="flex flex-col gap-1">
                     <Badge 
-                      variant={call.outcome === "Interested" ? "default" : "secondary"}
+                      variant={call.outcome === "Interested" || call.outcome === "interested" ? "default" : "secondary"}
                       className={cn(
                         "w-fit text-[10px] px-2 py-0",
-                        call.outcome === "Interested" && "bg-green-100 text-green-700 hover:bg-green-200 border-none",
+                        (call.outcome === "Interested" || call.outcome === "interested") && "bg-green-100 text-green-700 hover:bg-green-200 border-none",
                         call.outcome === "Not Interested" && "bg-red-100 text-red-700 hover:bg-red-200 border-none"
                       )}
                     >
@@ -247,6 +316,20 @@ export default function CallsPage() {
                         </Card>
                       </div>
 
+                      <div className="mb-8">
+                         <Button 
+                            className="w-full h-12 gap-2 shadow-lg shadow-primary/20" 
+                            disabled={isAnalyzing || !call.transcript}
+                            onClick={() => handleAiAnalysis(call)}
+                          >
+                            {isAnalyzing ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                            {isAnalyzing ? "AI Engine Processing..." : "Run Advanced AI Analysis"}
+                         </Button>
+                         <p className="text-[10px] text-center text-muted-foreground mt-2">
+                           Uses Gemini 2.5 Flash to extract leads, sentiment, and summaries.
+                         </p>
+                      </div>
+
                       <Tabs defaultValue="analysis" className="w-full">
                         <TabsList className="grid w-full grid-cols-2 mb-6">
                           <TabsTrigger value="analysis">AI Analysis</TabsTrigger>
@@ -276,11 +359,17 @@ export default function CallsPage() {
                           </div>
                           
                           <div className="pt-4 space-y-3">
-                            <h4 className="font-bold text-sm uppercase text-muted-foreground">Recording</h4>
-                            <Button className="w-full gap-2 h-12 shadow-lg shadow-primary/20" disabled={!call.recordingUrl}>
-                              <Play className="size-4" /> 
-                              {call.recordingUrl ? "Play Recording" : "Recording Not Available"}
-                            </Button>
+                            <h4 className="font-bold text-sm uppercase text-muted-foreground">Action Items</h4>
+                            <div className="p-4 border rounded-xl bg-slate-50/50 space-y-2">
+                               <div className="flex items-center gap-2 text-xs">
+                                 <UserPlus className="size-3 text-primary" />
+                                 <span>Sync to CRM: {call.interestScore > 70 ? 'Recommended' : 'Optional'}</span>
+                               </div>
+                               <div className="flex items-center gap-2 text-xs">
+                                 <Play className="size-3 text-primary" />
+                                 <span>Review recording for training data</span>
+                               </div>
+                            </div>
                           </div>
                         </TabsContent>
                         <TabsContent value="transcript">
