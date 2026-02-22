@@ -8,9 +8,6 @@
       "properties": {
         "name": { "type": "string" },
         "billingEmail": { "type": "string", "format": "email" },
-        "address": { "type": "string" },
-        "taxId": { "type": "string" },
-        "currency": { "type": "string", "enum": ["USD", "INR"] },
         "status": { "type": "string", "enum": ["active", "restricted", "suspended"] },
         "creditBalance": { "type": "number" },
         "ownerId": { "type": "string" },
@@ -19,10 +16,9 @@
           "type": "object",
           "properties": {
             "provider": { "type": "string", "enum": ["twilio", "exotel"] },
+            "accountSid": { "type": "string" },
             "apiKey": { "type": "string" },
             "apiSecret": { "type": "string" },
-            "accountSid": { "type": "string" },
-            "subdomain": { "type": "string" },
             "fromNumber": { "type": "string" }
           }
         }
@@ -55,42 +51,7 @@
         "totalContacts": { "type": "number" },
         "processedCount": { "type": "number" },
         "successCount": { "type": "number" },
-        "scheduledAt": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Contact": {
-      "title": "Contact",
-      "description": "Target lead for calls.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string" },
-        "phone": { "type": "string" },
-        "email": { "type": "string" },
-        "orgId": { "type": "string" },
-        "metadata": { "type": "object" },
-        "lastContacted": { "type": "string", "format": "date-time" }
-      }
-    },
-    "CallRecord": {
-      "title": "Call Record",
-      "description": "Detailed log of an AI interaction.",
-      "type": "object",
-      "properties": {
-        "orgId": { "type": "string" },
-        "campaignId": { "type": "string" },
-        "agentId": { "type": "string" },
-        "contactId": { "type": "string" },
-        "telephonyCallSid": { "type": "string" },
-        "direction": { "type": "string", "enum": ["inbound", "outbound"] },
-        "duration": { "type": "number" },
-        "status": { "type": "string", "enum": ["completed", "failed", "busy", "no-answer", "ringing", "in-progress"] },
-        "outcome": { "type": "string" },
-        "transcript": { "type": "string" },
-        "recordingUrl": { "type": "string" },
-        "sentiment": { "type": "string" },
-        "interestScore": { "type": "number" },
-        "timestamp": { "type": "string", "format": "date-time" }
       }
     },
     "AiAgent": {
@@ -110,37 +71,23 @@
         "status": { "type": "string", "enum": ["Active", "Inactive"] }
       }
     },
-    "TelephonyProvider": {
-      "title": "Telephony Provider",
-      "description": "Configuration for a telephony connection.",
+    "CallRecord": {
+      "title": "Call Record",
+      "description": "Detailed log of an AI interaction.",
       "type": "object",
       "properties": {
         "orgId": { "type": "string" },
-        "providerName": { "type": "string", "enum": ["twilio", "exotel"] },
-        "accountSid": { "type": "string" },
-        "apiKey": { "type": "string" },
-        "apiSecret": { "type": "string" },
-        "subdomain": { "type": "string" },
-        "status": { "type": "string", "enum": ["connected", "error", "disconnected"] },
-        "isDefault": { "type": "boolean" },
-        "connectedAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "PhoneNumber": {
-      "title": "Phone Number",
-      "description": "A registered phone number within the platform.",
-      "type": "object",
-      "properties": {
-        "orgId": { "type": "string" },
-        "provider": { "type": "string", "enum": ["twilio", "exotel"] },
-        "number": { "type": "string" },
-        "friendlyName": { "type": "string" },
-        "capabilities": { "type": "array", "items": { "type": "string" } },
-        "assignedAgentId": { "type": "string" },
-        "assignedCampaignId": { "type": "string" },
-        "inboundRouting": { "type": "string", "enum": ["agent", "campaign", "direct"] },
-        "status": { "type": "string", "enum": ["active", "inactive"] },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "agentId": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "direction": { "type": "string", "enum": ["inbound", "outbound"] },
+        "duration": { "type": "number" },
+        "status": { "type": "string" },
+        "outcome": { "type": "string" },
+        "transcript": { "type": "string" },
+        "summary": { "type": "string" },
+        "sentiment": { "type": "string" },
+        "interestScore": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
       }
     }
   },
@@ -148,37 +95,11 @@
     "providers": ["google.com", "password"]
   },
   "firestore": {
-    "/users/{userId}": {
-      "schema": "UserProfile",
-      "description": "User identity and role info."
-    },
-    "/organizations/{orgId}": {
-      "schema": "Organization",
-      "description": "Base organization data."
-    },
-    "/organizations/{orgId}/campaigns/{campaignId}": {
-      "schema": "Campaign",
-      "description": "Campaign definitions."
-    },
-    "/organizations/{orgId}/contacts/{contactId}": {
-      "schema": "Contact",
-      "description": "Lead database."
-    },
-    "/organizations/{orgId}/calls/{callId}": {
-      "schema": "CallRecord",
-      "description": "Interaction logs."
-    },
-    "/organizations/{orgId}/agents/{agentId}": {
-      "schema": "AiAgent",
-      "description": "Agent definitions."
-    },
-    "/organizations/{orgId}/telephony_providers/{providerId}": {
-      "schema": "TelephonyProvider",
-      "description": "Connected telephony accounts."
-    },
-    "/organizations/{orgId}/phone_numbers/{numberId}": {
-      "schema": "PhoneNumber",
-      "description": "Registered phone numbers."
-    }
+    "/users/{userId}": { "schema": "UserProfile", "description": "User profiles." },
+    "/organizations/{orgId}": { "schema": "Organization", "description": "Org data." },
+    "/organizations/{orgId}/agents/{agentId}": { "schema": "AiAgent", "description": "AI Agents." },
+    "/organizations/{orgId}/campaigns/{campaignId}": { "schema": "Campaign", "description": "Campaigns." },
+    "/organizations/{orgId}/calls/{callId}": { "schema": "CallRecord", "description": "Call history." },
+    "/organizations/{orgId}/leads/{leadId}": { "schema": "object", "description": "Extracted leads." }
   }
 }
