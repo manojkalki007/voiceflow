@@ -16,7 +16,8 @@ import {
   Mic2,
   Wallet,
   Users,
-  Phone
+  Phone,
+  UserPlus
 } from "lucide-react"
 
 import {
@@ -40,6 +41,7 @@ const navigation = [
   { name: "Campaigns", href: "/campaigns", icon: Megaphone },
   { name: "Telephony", href: "/telephony", icon: Phone },
   { name: "Lead CRM", href: "/crm", icon: Users },
+  { name: "Team", href: "/team", icon: UserPlus },
   { name: "Call Records", href: "/calls", icon: PhoneCall },
   { name: "Billing", href: "/billing", icon: Wallet },
   { name: "Analytics", href: "/analytics", icon: BarChart3 },
