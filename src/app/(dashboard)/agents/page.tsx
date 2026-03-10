@@ -133,7 +133,7 @@ export default function AgentsPage() {
                 </div>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground h-12 overflow-hidden italic">
-                "{agent.personality || agent.purpose}"
+                {`"${agent.personality || agent.purpose}"`}
               </CardContent>
               <CardFooter className="pt-2 border-t text-[10px] flex justify-between bg-slate-50/50">
                 <div className="flex items-center gap-1"><Mic2 className="size-3" /> Natural Voice</div>

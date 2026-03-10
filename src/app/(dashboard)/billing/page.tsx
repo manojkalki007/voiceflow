@@ -14,6 +14,7 @@ import {
   ArrowUpRight
 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
@@ -62,7 +63,7 @@ export default function BillingPage() {
                 <span>Monthly Credits Included</span>
                 <span>5000</span>
               </div>
-              <Progress value={80} className="h-1.5 bg-white/20" indicatorClassName="bg-white" />
+              <Progress value={80} className="h-1.5 bg-white/20" />
             </div>
           </CardContent>
           <CardFooter className="bg-black/10">
@@ -207,6 +208,4 @@ export default function BillingPage() {
   )
 }
 
-function cn(...classes: any[]) {
-  return classes.filter(Boolean).join(" ")
-}
+

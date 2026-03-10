@@ -341,7 +341,7 @@ export default function CallsPage() {
                               <MessageSquare className="size-4" /> Conversation Summary
                             </h4>
                             <p className="text-sm text-slate-700 leading-relaxed italic">
-                              "{call.summary || 'Summary pending analysis...'}"
+                              {`"${call.summary || 'Summary pending analysis...'}"`}
                             </p>
                           </div>
                           
